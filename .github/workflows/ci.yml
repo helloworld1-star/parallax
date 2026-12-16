@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: "1.97.1"
+  # soroban-sdk 30 requires stellar-cli major >= 30 for wasm builds.
+  # CI uses cargo + this env (stellar contract build sets it when available).
+  STELLAR_CLI_VERSION: "30.0.0"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal \
+            --component rustfmt,clippy --target wasm32v1-none
+          rustup default "$RUST_VERSION"
+      - name: Format
+        run: |
+          cargo fmt --check
+          cargo fmt --manifest-path examples/Cargo.toml --all --check
+      - name: Build example contracts
+        run: cargo build --manifest-path examples/Cargo.toml --target wasm32v1-none --release --locked
+      - name: Lint
+        run: |
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo clippy --manifest-path examples/Cargo.toml --target wasm32v1-none --release --locked -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Run the examples
+        run: |
+          wasm=examples/target/wasm32v1-none/release
+          ./target/release/parallax local --wasm $wasm/parallax_example_bad_counter.wasm --scenarios examples/scenarios.yaml
+          ./target/release/parallax local --wasm $wasm/parallax_example_good_counter.wasm --scenarios examples/scenarios.yaml --fail-under 0.7
+          ./target/release/parallax local --wasm $wasm/parallax_example_fee_token.wasm --scenarios examples/fee-token.yaml
+      - name: Check the Wave issue backlog parses
+        run: bash scripts/create-issues.sh --dry-run
