@@ -1,0 +1,7 @@
+# fee-token: `mint` writes a global TotalSupply key, `transfer` does not.
+constructor: ["$admin"]
+calls:
+  - function: mint
+    args: ["$user", {i128: "100"}]
+  - function: transfer
+    args: ["$user", "$peer", {i128: "1"}]

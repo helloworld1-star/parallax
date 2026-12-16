@@ -1,0 +1,4 @@
+# Used for both example contracts: every user calls increment.
+calls:
+  - function: increment
+    args: ["$user"]
