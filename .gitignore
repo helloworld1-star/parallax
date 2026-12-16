@@ -1,0 +1,12 @@
+# Build output
+target/
+examples/target/
+*.wasm
+
+# Dependencies
+node_modules/
+
+# Local secrets and environment
+.env
+.env.*
+!.env.example
